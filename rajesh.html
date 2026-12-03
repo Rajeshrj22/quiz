@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Online Quiz Application</title>
+<style>
+:root{--primary:#5856d6;--primary2:#7775ef;--ink:#202342;--muted:#70758d;--bg:#f4f5fc;--white:#fff;--green:#16865f;--red:#d64b5b;--line:#e6e8f2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif}
+header{height:70px;background:#fff;box-shadow:0 2px 14px #20234212;display:flex;align-items:center;justify-content:space-between;padding:0 max(5%,calc((100% - 1100px)/2));position:sticky;top:0;z-index:5}
+.brand{font-size:23px;font-weight:800;color:var(--primary)}.brand span{color:var(--ink)}
+header small{color:var(--muted)}
+main{max-width:1050px;margin:30px auto;padding:0 18px}
+.screen{display:none}.screen.active{display:block}
+.panel{background:#fff;border-radius:18px;padding:28px;box-shadow:0 8px 30px #2023420c;margin-bottom:20px}
+h1,h2,h3{margin:0 0 12px}p{line-height:1.6;color:var(--muted)}
+button{border:0;border-radius:10px;background:var(--primary);color:#fff;padding:12px 18px;font-size:15px;font-weight:700;cursor:pointer}
+button:hover{filter:brightness(.95)}button:disabled{opacity:.45;cursor:not-allowed}
+button.secondary{background:#ededff;color:var(--primary)}button.success{background:var(--green)}
+input{width:100%;padding:13px;border:1px solid #dfe2ee;border-radius:9px;margin:7px 0 16px;font-size:15px}
+label{font-weight:700;font-size:14px}
+.center{text-align:center}.muted{color:var(--muted)}.hidden{display:none!important}
+.auth{max-width:450px;margin:35px auto}.tabs{display:flex;gap:10px;margin:18px 0}.tabs button{flex:1}
+.hero{padding:34px;border-radius:18px;background:linear-gradient(120deg,#4f4dc7,#8583f2);color:#fff;margin-bottom:20px}
+.hero p{color:#f0f0ff}.hero button{background:#fff;color:var(--primary)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:16px;margin-top:20px}
+.quiz-card{border:1px solid var(--line);border-radius:14px;padding:20px;background:#fff}
+.quiz-card .emoji{font-size:30px}.quiz-card p{min-height:48px;font-size:14px}
+.tag{display:inline-block;background:#eeeeff;color:var(--primary);padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700;margin-bottom:13px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+.rule-list{line-height:1.9;color:var(--muted);padding-left:22px}
+.quiz-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.timer{background:#fff0f1;color:var(--red);padding:11px 14px;border-radius:10px;font-weight:800}
+.progress{height:8px;background:#eceefa;border-radius:10px;overflow:hidden;margin:18px 0}.progress div{height:100%;background:var(--primary);width:0;transition:width .2s}
+.option{display:flex;align-items:center;border:1px solid var(--line);padding:14px;border-radius:11px;margin:10px 0;cursor:pointer}
+.option:hover{border-color:var(--primary);background:#f9f9ff}.option input{width:auto;margin:0 10px 0 0}
+.nav-grid{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 22px}.nav-grid button{padding:9px 13px;background:#eff0f8;color:var(--ink);min-width:40px}
+.nav-grid button.current{background:var(--primary);color:#fff}.nav-grid button.answered{outline:2px solid var(--green);outline-offset:1px}
+.score{font-size:48px;color:var(--primary);font-weight:800;margin:14px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:22px 0}
+.stat{background:#f6f6ff;border-radius:12px;padding:16px}.stat strong{display:block;font-size:25px;color:var(--primary)}
+.review{border:1px solid var(--line);border-radius:11px;padding:15px;margin:12px 0;text-align:left}
+.correct{color:var(--green);font-weight:700}.incorrect{color:var(--red);font-weight:700}
+footer{text-align:center;color:var(--muted);padding:24px;font-size:13px}
+@media(max-width:600px){header{padding:0 16px}header small{display:none}main{margin:18px auto}.panel{padding:20px}.hero{padding:25px}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div class="brand">Quiz<span>Point</span></div><small id="userLabel">Online Quiz Application</small></header>
+<main>
+<!-- LOGIN AND REGISTRATION -->
+<section id="authScreen" class="screen active panel">
+  <div class="auth">
+    <div class="center"><div class="brand">Welcome to QuizPoint</div><p>Learn something new. Test your knowledge.</p></div>
+    <div class="tabs"><button id="loginTab" onclick="setAuthMode('login')">Student Login</button><button class="secondary" id="registerTab" onclick="setAuthMode('register')">Registration</button></div>
+    <form id="authForm">
+      <div id="nameField"><label for="studentName">Student name</label><input id="studentName" placeholder="Enter your name" autocomplete="name"></div>
+      <label for="studentEmail">Email address</label><input id="studentEmail" type="email" placeholder="Enter your email" required autocomplete="email">
+      <label for="studentPassword">Password</label><input id="studentPassword" type="password" placeholder="Enter password (minimum 4 characters)" minlength="4" required>
+      <button id="authButton" type="submit" style="width:100%">Login</button>
+    </form>
+    <p class="center" style="font-size:12px">Demo application: account details stay in this browser only.</p>
+  </div>
+</section>
+
+<!-- QUIZ CATEGORY DISPLAY -->
+<section id="homeScreen" class="screen">
+  <div class="hero"><h1 id="welcomeTitle">Hello, Student!</h1><p>Choose a subject and challenge yourself with a multiple-choice quiz.</p><button onclick="document.getElementById('categoryArea').scrollIntoView({behavior:'smooth'})">Explore Quizzes ↓</button></div>
+  <div class="panel"><h2>Available Quiz Categories</h2><p>Select a category to read its instructions.</p><div class="cards" id="categoryArea"></div></div>
+</section>
+
+<!-- QUIZ INSTRUCTIONS -->
+<section id="instructionScreen" class="screen panel">
+  <span class="tag">QUIZ INSTRUCTIONS</span><h2 id="instructionTitle"></h2><p id="instructionDescription"></p>
+  <ul class="rule-list">
+    <li>Each quiz contains 10 multiple-choice questions.</li>
+    <li>Each question has four options. Select only one answer.</li>
+    <li>Use Previous and Next to move between questions.</li>
+    <li>Use the question navigation buttons to jump to a question.</li>
+    <li>You have 5 minutes to complete the quiz.</li>
+    <li>The quiz will be submitted automatically when the timer reaches zero.</li>
+    <li>You can submit the quiz manually at any time.</li>
+  </ul>
+  <p><strong>Questions:</strong> 10 &nbsp; | &nbsp; <strong>Time limit:</strong> 5 minutes</p>
+  <button onclick="startQuiz()">I have read the instructions – Start Quiz</button>
+  <button class="secondary" onclick="showScreen('homeScreen')">Back to Categories</button>
+</section>
+
+<!-- QUESTION, ANSWER, NAVIGATION AND TIMER -->
+<section id="quizScreen" class="screen panel">
+  <div class="quiz-head"><div><span class="tag" id="quizTag">QUIZ</span><div class="muted" id="questionNumber"></div></div><div class="timer">Time left: <span id="timer">05:00</span></div></div>
+  <div class="progress"><div id="progressBar"></div></div>
+  <h2 id="questionText"></h2><div id="optionsArea"></div>
+  <div class="row" style="margin-top:20px"><button class="secondary" id="previousButton" onclick="moveQuestion(-1)">← Previous</button><button id="nextButton" onclick="moveQuestion(1)">Next →</button></div>
+  <hr style="border:0;border-top:1px solid var(--line);margin:25px 0">
+  <h3>Question Navigation</h3><p class="muted">Green outline means answered. Purple means current question.</p><div class="nav-grid" id="questionNavigation"></div>
+  <button class="success" onclick="confirmSubmit()">Submit Quiz</button>
+</section>
+
+<!-- RESULT DISPLAY -->
+<section id="resultScreen" class="screen panel center">
+  <span class="tag">QUIZ COMPLETED</span><h1>Your Quiz Result</h1><div class="score" id="scoreDisplay">0 / 10</div><h2 id="resultMessage"></h2><p id="resultDescription"></p>
+  <div class="stat-grid">
+    <div class="stat"><strong id="totalStat">10</strong><span>Total questions</span></div>
+    <div class="stat"><strong id="attemptedStat">0</strong><span>Attempted</span></div>
+    <div class="stat"><strong id="correctStat">0</strong><span>Correct answers</span></div>
+    <div class="stat"><strong id="wrongStat">0</strong><span>Wrong answers</span></div>
+    <div class="stat"><strong id="percentStat">0%</strong><span>Percentage</span></div>
+  </div>
+  <button onclick="toggleReview()">View Answer Review</button>
+  <button class="secondary" onclick="showScreen('homeScreen')">Back to Home</button>
+  <div id="reviewArea" class="hidden" style="margin-top:25px"><h2>Answer Review</h2><div id="reviewList"></div></div>
+</section>
+</main>
+<footer>QuizPoint | Online Quiz Application | Created with HTML, CSS and JavaScript</footer>
+
+<script>
+// QUESTION BANK: 10 questions in each of the five categories.
+const quizData = {
+"General Knowledge":{icon:"🌍",description:"Test your knowledge of geography, nature, sports and everyday facts.",questions:[
+["Which is the largest planet in our Solar System?",["Earth","Jupiter","Mars","Venus"],1],
+["What is the capital of India?",["Mumbai","Chennai","New Delhi","Kolkata"],2],
+["How many days are there in a leap year?",["365","366","364","360"],1],
+["Which planet is known as the Red Planet?",["Saturn","Mercury","Mars","Neptune"],2],
+["Which is the largest ocean on Earth?",["Indian Ocean","Atlantic Ocean","Arctic Ocean","Pacific Ocean"],3],
+["What is the national animal of India?",["Lion","Bengal Tiger","Elephant","Peacock"],1],
+["Which gas do plants absorb from the atmosphere?",["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"],2],
+["How many sides does a hexagon have?",["Five","Six","Seven","Eight"],1],
+["Which instrument measures temperature?",["Barometer","Thermometer","Speedometer","Compass"],1],
+["Which is the smallest continent by land area?",["Europe","Australia","South America","Antarctica"],1]]},
+"Computer Basics":{icon:"💻",description:"Check your understanding of computers, hardware, software and digital terms.",questions:[
+["What does CPU stand for?",["Central Processing Unit","Computer Personal Unit","Central Program Utility","Control Processing User"],0],
+["Which of these is an input device?",["Monitor","Printer","Keyboard","Speaker"],2],
+["Which component is often called the brain of a computer?",["Mouse","CPU","Hard disk","Monitor"],1],
+["Which of the following is an operating system?",["Windows","Google","HTML","Keyboard"],0],
+["What does RAM stand for?",["Read Access Memory","Random Access Memory","Run Active Memory","Rapid Action Module"],1],
+["Which device is used to print documents?",["Scanner","Printer","Microphone","Webcam"],1],
+["Which one is a web browser?",["MS Paint","Google Chrome","Windows","Notepad"],1],
+["What is the full form of URL?",["Uniform Resource Locator","Universal Record Link","User Reference List","Unified Reading Language"],0],
+["Which of these is a storage device?",["Hard disk","Monitor","Speaker","Mouse"],0],
+["Which keyboard shortcut is commonly used to copy selected text?",["Ctrl + X","Ctrl + V","Ctrl + C","Ctrl + Z"],2]]},
+"Science":{icon:"🔬",description:"Explore basic facts from physics, chemistry, biology and the natural world.",questions:[
+["What is the chemical formula of water?",["CO2","H2O","O2","NaCl"],1],
+["Which organ pumps blood around the human body?",["Lungs","Brain","Heart","Kidney"],2],
+["Which gas do humans need for respiration?",["Oxygen","Carbon dioxide","Helium","Nitrogen"],0],
+["What is the boiling point of water at sea level?",["50°C","75°C","100°C","150°C"],2],
+["Which part of a plant usually absorbs water from soil?",["Flower","Root","Fruit","Leaf"],1],
+["What is the centre of an atom called?",["Electron","Shell","Nucleus","Molecule"],2],
+["Which force pulls objects towards Earth?",["Friction","Magnetism","Gravity","Electricity"],2],
+["Which vitamin can the body produce with sunlight exposure?",["Vitamin A","Vitamin B12","Vitamin C","Vitamin D"],3],
+["What is the closest star to Earth?",["Sirius","The Sun","Polaris","Vega"],1],
+["Which state of matter has a fixed shape and fixed volume?",["Gas","Liquid","Solid","Plasma"],2]]},
+"Mathematics":{icon:"➗",description:"Practise arithmetic, shapes, fractions and simple calculations.",questions:[
+["What is 12 × 8?",["84","96","108","88"],1],
+["What is the square root of 144?",["10","11","12","14"],2],
+["What is 25% of 200?",["25","40","50","75"],2],
+["What is 15 + 27?",["40","41","42","43"],2],
+["How many degrees are in a right angle?",["45°","90°","180°","360°"],1],
+["What is 9 squared?",["18","27","72","81"],3],
+["Which of these is an even number?",["13","17","21","24"],3],
+["What is 100 divided by 4?",["20","25","30","40"],1],
+["How many sides does a triangle have?",["Three","Four","Five","Six"],0],
+["What is 3/4 expressed as a percentage?",["25%","50%","75%","80%"],2]]},
+"English":{icon:"📚",description:"Improve your English grammar, vocabulary, spelling and basic language skills.",questions:[
+["Choose the correctly spelled word.",["Beautifull","Beautiful","Beutiful","Beautifal"],1],
+["What is the plural of 'child'?",["Childs","Childes","Children","Childrens"],2],
+["Choose the opposite of 'ancient'.",["Old","Modern","Historic","Past"],1],
+["Choose the correct article: '___ apple a day'.",["A","An","The","No article"],1],
+["What is the past tense of 'go'?",["Goed","Gone","Went","Going"],2],
+["Which word is a noun?",["Quickly","Happiness","Run","Beautiful"],1],
+["Choose the synonym of 'happy'.",["Angry","Joyful","Tired","Afraid"],1],
+["Choose the correct sentence.",["She go to school.","She going school.","She goes to school.","She gone to school."],2],
+["What is the opposite of 'generous'?",["Kind","Selfish","Helpful","Friendly"],1],
+["Which punctuation mark ends a question?",["Full stop (.)","Comma (,)","Question mark (?)","Colon (:)"],2]]}
+};
+
+let authMode="login",currentCategory="",currentQuestions=[],answers=[],currentIndex=0,timeLeft=300,timerId=null,student="";
+const $=id=>document.getElementById(id);
+
+function showScreen(id){document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));$(id).classList.add("active");window.scrollTo(0,0);}
+function setAuthMode(mode){
+  authMode=mode;
+  $("nameField").classList.toggle("hidden",mode==="login");
+  $("studentName").required=mode==="register";
+  $("authButton").textContent=mode==="login"?"Login":"Register";
+  $("loginTab").className=mode==="login"?"":"secondary";
+  $("registerTab").className=mode==="register"?"":"secondary";
+}
+$("authForm").addEventListener("submit",function(event){
+  event.preventDefault();
+  const email=$("studentEmail").value.trim().toLowerCase(),password=$("studentPassword").value;
+  if(password.length<4){alert("Password must contain at least 4 characters.");return;}
+  const users=JSON.parse(localStorage.getItem("quizPointUsers")||"{}");
+  if(authMode==="register"){
+    const name=$("studentName").value.trim();
+    if(!name){alert("Please enter your name.");return;}
+    if(users[email]){alert("This email is already registered. Please log in.");return;}
+    users[email]={name,password};localStorage.setItem("quizPointUsers",JSON.stringify(users));
+    alert("Registration successful! You can now log in.");setAuthMode("login");$("studentPassword").value="";return;
+  }
+  if(!users[email]){alert("Account not found. Please register first.");return;}
+  if(users[email].password!==password){alert("Incorrect password. Please try again.");return;}
+  student=users[email].name;openHome();
+});
+function openHome(){
+  $("userLabel").textContent="Welcome, "+student;
+  $("welcomeTitle").textContent="Hello, "+student+"!";
+  renderCategories();showScreen("homeScreen");
+}
+function renderCategories(){
+  $("categoryArea").innerHTML="";
+  Object.entries(quizData).forEach(([name,data])=>{
+    const card=document.createElement("div");card.className="quiz-card";
+    card.innerHTML=`<div class="emoji">${data.icon}</div><h3>${name}</h3><p>${data.description}</p><span class="tag">10 Questions · 5 Minutes</span><br><button type="button">Start Quiz</button>`;
+    card.querySelector("button").addEventListener("click",()=>openInstructions(name));$("categoryArea").appendChild(card);
+  });
+}
+function openInstructions(name){
+  currentCategory=name;$("instructionTitle").textContent=name;
+  $("instructionDescription").textContent=quizData[name].description;
+  showScreen("instructionScreen");
+}
+function startQuiz(){
+  currentQuestions=quizData[currentCategory].questions;answers=Array(currentQuestions.length).fill(null);currentIndex=0;timeLeft=300;
+  $("quizTag").textContent=currentCategory.toUpperCase();renderQuestion();showScreen("quizScreen");updateTimer();
+  clearInterval(timerId);timerId=setInterval(()=>{timeLeft--;updateTimer();if(timeLeft<=0){clearInterval(timerId);submitQuiz(true);}},1000);
+}
+function updateTimer(){
+  const min=Math.floor(timeLeft/60),sec=timeLeft%60;
+  $("timer").textContent=String(min).padStart(2,"0")+":"+String(sec).padStart(2,"0");
+  $("timer").style.color=timeLeft<=30?"#c62838":"";
+}
+function renderQuestion(){
+  const item=currentQuestions[currentIndex];
+  $("questionNumber").textContent=`Question ${currentIndex+1} of ${currentQuestions.length}`;
+  $("questionText").textContent=item[0];$("optionsArea").innerHTML="";
+  item[1].forEach((option,index)=>{
+    const label=document.createElement("label");label.className="option";
+    const radio=document.createElement("input");radio.type="radio";radio.name="answer";radio.value=index;radio.checked=answers[currentIndex]===index;
+    radio.addEventListener("change",()=>{answers[currentIndex]=index;renderNavigation();});
+    label.append(radio,document.createTextNode(option));$("optionsArea").appendChild(label);
+  });
+  $("previousButton").disabled=currentIndex===0;
+  $("nextButton").textContent=currentIndex===currentQuestions.length-1?"Last Question":"Next →";
+  $("progressBar").style.width=((currentIndex+1)/currentQuestions.length*100)+"%";
+  renderNavigation();
+}
+function renderNavigation(){
+  $("questionNavigation").innerHTML="";
+  currentQuestions.forEach((_,index)=>{
+    const button=document.createElement("button");button.textContent=index+1;
+    if(index===currentIndex)button.classList.add("current");
+    if(answers[index]!==null)button.classList.add("answered");
+    button.addEventListener("click",()=>{currentIndex=index;renderQuestion();});$("questionNavigation").appendChild(button);
+  });
+}
+function moveQuestion(direction){
+  const next=currentIndex+direction;
+  if(next>=0&&next<currentQuestions.length){currentIndex=next;renderQuestion();}
+  else if(direction===1&&currentIndex===currentQuestions.length-1)alert("You are on the last question. Submit the quiz when you are ready.");
+}
+function confirmSubmit(){
+  const unanswered=answers.filter(a=>a===null).length;
+  const message=unanswered?`You have ${unanswered} unanswered question(s). Submit anyway?`:"Are you sure you want to submit your quiz?";
+  if(confirm(message))submitQuiz(false);
+}
+function submitQuiz(auto=false){
+  clearInterval(timerId);
+  const total=currentQuestions.length,attempted=answers.filter(a=>a!==null).length;
+  let correct=0;currentQuestions.forEach((q,i)=>{if(answers[i]===q[2])correct++;});
+  const wrong=attempted-correct,percent=Math.round(correct/total*100);
+  $("scoreDisplay").textContent=`${correct} / ${total}`;
+  $("totalStat").textContent=total;$("attemptedStat").textContent=attempted;
+  $("correctStat").textContent=correct;$("wrongStat").textContent=wrong;$("percentStat").textContent=percent+"%";
+  $("resultMessage").textContent=percent>=80?"Excellent work! 🌟":percent>=50?"Good effort! Keep practising.":"Keep learning. You can improve!";
+  $("resultDescription").textContent=(auto?"Your time is over. The quiz was submitted automatically. ":"You submitted the quiz. ")+`You scored ${percent}%.`;
+  buildReview();showScreen("resultScreen");
+}
+function buildReview(){
+  $("reviewList").innerHTML="";
+  currentQuestions.forEach((q,index)=>{
+    const isCorrect=answers[index]===q[2],yourAnswer=answers[index]===null?"Not answered":q[1][answers[index]];
+    const box=document.createElement("div");box.className="review";
+    const heading=document.createElement("p");heading.innerHTML=`<strong>Q${index+1}. ${escapeHTML(q[0])}</strong>`;
+    const yours=document.createElement("p");yours.textContent="Your answer: "+yourAnswer;
+    yours.className=isCorrect?"correct":(answers[index]===null?"muted":"incorrect");
+    const right=document.createElement("p");right.className="correct";right.textContent="Correct answer: "+q[1][q[2]];
+    box.append(heading,yours,right);$("reviewList").appendChild(box);
+  });
+}
+function escapeHTML(text){return text.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}
+function toggleReview(){$("reviewArea").classList.toggle("hidden");}
+</script>
+</body>
+</html>
